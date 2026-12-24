@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Knowledge, KnowledgeKind, WordExampleFields } from './model'
-import { generateWordExample, highlightWord, kindOf, masteryOf, relativeDay, splitWordExample, SUBJECT_CLASS, SUBJECT_ICON, subjectOf, wordOfCard } from './model'
+import { generateWordExample, highlightWord, kindOf, masteryOf, relativeDay, speakEnglish, splitWordExample, SUBJECT_CLASS, SUBJECT_ICON, subjectOf, wordOfCard } from './model'
 import { renderRichText, splitAnswerExplanation, wrapClozeSelection } from './richText'
 import { recentLabs } from './labs'
 
@@ -260,6 +260,9 @@ export default function DetailPage({ item, onBack, onReview, onDelete, onChangeK
         const { sentence, translation } = splitWordExample(exampleText)
         return (
           <div className="v2-word-example">
+            <button type="button" className="v2-btn v2-btn-light v2-btn-sm" onClick={() => speakEnglish(word)} aria-label="读单词发音">
+              🔊 发音
+            </button>
             {(phonetic || partOfSpeech) && (
               <p className="v2-word-meta">{[partOfSpeech, phonetic].filter(Boolean).join(' · ')}</p>
             )}
@@ -271,6 +274,9 @@ export default function DetailPage({ item, onBack, onReview, onDelete, onChangeK
                     : <span key={i}>{part.text}</span>)}
                 </p>
                 {translation && <p className="v2-word-translation">{translation}</p>}
+                <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm" onClick={() => speakEnglish(sentence)}>
+                  🔊 读例句
+                </button>
                 {collocations && <p className="v2-word-collocations">搭配：{collocations}</p>}
                 {mnemonic && <p className="v2-word-collocations">记法：{mnemonic}</p>}
               </>

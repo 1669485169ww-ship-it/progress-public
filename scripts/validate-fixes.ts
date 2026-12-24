@@ -545,3 +545,9 @@ test('单词例句：认出单词卡、拆英文例句与中文翻译、高亮�
     ],
   )
 })
+
+test('单词例句：答题前显示时把目标词挖空，不剧透释义', async () => {
+  const { blankWordInExample } = await import('../src/app/model.ts')
+  assert.equal(blankWordInExample('The price ranges from 10 to 20 yuan.', 'range'), 'The price ____ from 10 to 20 yuan.')
+  assert.equal(blankWordInExample('No match here.', 'range'), 'No match here.')
+})

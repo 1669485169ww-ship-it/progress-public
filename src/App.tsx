@@ -21,7 +21,7 @@ import type { LabRecord, ReviewNote } from './app/model'
 import { applyRating, bulkPatchCards, newId, structureNote } from './app/model'
 import { describeSync, hasLocalChanges, syncNow, checkRemoteRev, DATA_DIRTY_EVENT } from './app/sync'
 import type { SyncState } from './app/sync'
-import { readDailyLimits, readExams, readTheme, sameJsonValue, saveDailyLimits, saveExams, saveTheme } from './app/localUi'
+import { readDailyLimits, readExams, readShowExampleBeforeAnswer, readTheme, sameJsonValue, saveDailyLimits, saveExams, saveShowExampleBeforeAnswer, saveTheme } from './app/localUi'
 import type { DailyReviewLimits, Exam } from './app/exam'
 import { activeExam, buildReviewQueues, daysUntilExam } from './app/exam'
 import { formatOfFields } from './app/richText'
@@ -396,6 +396,11 @@ function App() {
   const updateDailyLimits = (next: DailyReviewLimits) => {
     setDailyLimits(next)
     saveDailyLimits(next)
+  }
+  const [showExampleBeforeAnswer, setShowExampleBeforeAnswer] = useState<boolean>(readShowExampleBeforeAnswer)
+  const updateShowExampleBeforeAnswer = (value: boolean) => {
+    setShowExampleBeforeAnswer(value)
+    saveShowExampleBeforeAnswer(value)
   }
   const [labOpen, setLabOpen] = useState(false)
   const [labSeedId, setLabSeedId] = useState<string | null>(null)
@@ -1857,6 +1862,8 @@ function App() {
             onUndoRate={undoRateKnowledge}
             onOpenLibrary={() => setPage('library')}
             onSaveWordExample={saveWordExample}
+            showExampleBeforeAnswer={showExampleBeforeAnswer}
+            onToggleShowExampleBeforeAnswer={updateShowExampleBeforeAnswer}
             exams={exams}
             onStartLab={() => openLab(null)}
           />

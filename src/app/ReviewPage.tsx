@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FeynmanCheck, Knowledge, KnowledgeKind, Rating, ReviewNote, WordExampleFields } from './model'
-import { checkExplanation, checkFollowUp, generateWordExample, highlightWord, kindOf, relativeDay, splitWordExample, subjectOf, wordOfCard } from './model'
+import { checkExplanation, checkFollowUp, blankWordInExample, generateWordExample, highlightWord, kindOf, relativeDay, speakEnglish, splitWordExample, subjectOf, wordOfCard } from './model'
 import type { DailyReviewLimits, Exam } from './exam'
 import { activeExam, buildReviewQueues, examSummary } from './exam'
 import { renderRichText, splitAnswerExplanation } from './richText'
@@ -13,6 +13,9 @@ interface ReviewPageProps {
   onOpenLibrary: () => void
   /** AI 配好的例句存回卡片 details，下次直接显示 */
   onSaveWordExample?: (item: Knowledge, fields: WordExampleFields) => void
+  /** 答题前是否显示例句（挖空版，不剧透释义） */
+  showExampleBeforeAnswer?: boolean
+  onToggleShowExampleBeforeAnswer?: (value: boolean) => void
   /** 考试只存本机；有进行中的考试时多一个「考试」标签 */
   exams?: Exam[]
   /** 今日小实验入口；即使复习队列空也要能找到 */
@@ -38,7 +41,7 @@ const RATING_COPY: Record<KnowledgeKind, { id: Rating; label: string; hint: stri
 }
 
 
-export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate, onOpenLibrary, onSaveWordExample, exams = [], onStartLab }: ReviewPageProps) {
+export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate, onOpenLibrary, onSaveWordExample, showExampleBeforeAnswer = false, onToggleShowExampleBeforeAnswer, exams = [], onStartLab }: ReviewPageProps) {
   const [queues] = useState(() => buildReviewQueues(knowledge, exams, dailyLimits))
   const exam = activeExam(exams)
   const examInfo = exam ? examSummary(knowledge, exam) : null
@@ -450,6 +453,50 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
         <h1 className="v2-question">{renderRichText(current.question, { mode: questionMode })}</h1>
 
         <div className="v2-stagger" key={`${lane}-${stage}-${revealed}`}>
+          {mode === 'memory' && wordOfCard(current) && (
+            <div className="v2-word-front-tools">
+              <button type="button" className="v2-btn v2-btn-light v2-btn-sm" onClick={() => speakEnglish(wordOfCard(current))} aria-label="读单词发音">
+                🔊 发音
+              </button>
+              {!revealed && onToggleShowExampleBeforeAnswer && (
+                <label className="v2-word-toggle">
+                  <input
+                    type="checkbox"
+                    checked={showExampleBeforeAnswer}
+                    onChange={event => onToggleShowExampleBeforeAnswer(event.target.checked)}
+                  />
+                  答题前显示例句
+                </label>
+              )}
+            </div>
+          )}
+
+          {mode === 'memory' && !revealed && showExampleBeforeAnswer && wordOfCard(current) && (() => {
+            const word = wordOfCard(current)
+            const exampleText = wordExamples[current.id]?.example || current.details?.example || ''
+            const { sentence } = splitWordExample(exampleText)
+            return (
+              <div className="v2-word-example">
+                {sentence ? (
+                  <>
+                    <p className="v2-word-sentence">{blankWordInExample(sentence, word)}</p>
+                    <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm" onClick={() => speakEnglish(sentence.replace(new RegExp(word, 'gi'), word))}>
+                      🔊 读例句
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="v2-btn v2-btn-light v2-btn-sm" onClick={makeWordExample} disabled={exampleLoading}>
+                      {exampleLoading ? '正在配例句…' : 'AI 配个例句'}
+                    </button>
+                    <span className="v2-word-example-hint">生成后答题前只显示挖空版，不剧透释义</span>
+                    {exampleError && <p className="v2-error">{exampleError}</p>}
+                  </>
+                )}
+              </div>
+            )
+          })()}
+
           {mode === 'memory' && !revealed && (
             <>
               <p className="v2-hint">先在心里答一遍，再翻答案。</p>
@@ -486,6 +533,9 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
                             : <span key={i}>{part.text}</span>)}
                         </p>
                         {translation && <p className="v2-word-translation">{translation}</p>}
+                        <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm" onClick={() => speakEnglish(sentence)}>
+                          🔊 读例句
+                        </button>
                         {collocations && <p className="v2-word-collocations">搭配：{collocations}</p>}
                         {mnemonic && <p className="v2-word-collocations">记法：{mnemonic}</p>}
                       </>

@@ -435,6 +435,25 @@ export function highlightWord(sentence: string, word: string): { text: string; h
   return parts.length > 0 ? parts : [{ text: sentence, hit: false }]
 }
 
+/** 答题前显示例句时把目标词挖空，只给语境不剧透。 */
+export function blankWordInExample(sentence: string, word: string): string {
+  return highlightWord(sentence, word).map(part => (part.hit ? '____' : part.text)).join('')
+}
+
+/** 用浏览器自带语音读英文（单词或例句），不花 AI 额度。 */
+export function speakEnglish(text: string) {
+  try {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = 'en-US'
+    utterance.rate = 0.9
+    const voice = window.speechSynthesis.getVoices().find(v => v.lang.startsWith('en'))
+    if (voice) utterance.voice = voice
+    window.speechSynthesis.speak(utterance)
+  } catch { /* 设备不支持语音时静默，不挡复习 */ }
+}
+
 export interface WordExampleFields {
   phonetic: string
   partOfSpeech: string

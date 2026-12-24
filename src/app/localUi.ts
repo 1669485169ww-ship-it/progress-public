@@ -204,3 +204,14 @@ export function readDailyLimits(): DailyReviewLimits {
 export function saveDailyLimits(limits: DailyReviewLimits) {
   writeLocal(DAILY_LIMITS_KEY, JSON.stringify(normalizeDailyLimits(limits)))
 }
+
+
+const SHOW_EXAMPLE_BEFORE_KEY = 'progress-show-example-before-answer-v1'
+
+export function readShowExampleBeforeAnswer(): boolean {
+  return readLocal(SHOW_EXAMPLE_BEFORE_KEY) === '1'
+}
+
+export function saveShowExampleBeforeAnswer(value: boolean) {
+  writeLocal(SHOW_EXAMPLE_BEFORE_KEY, value ? '1' : '')
+}
