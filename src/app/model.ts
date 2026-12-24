@@ -440,18 +440,60 @@ export function blankWordInExample(sentence: string, word: string): string {
   return highlightWord(sentence, word).map(part => (part.hit ? '____' : part.text)).join('')
 }
 
-/** 用浏览器自带语音读英文（单词或例句），不花 AI 额度。 */
+/** 从系统语音里挑最清晰的美式英文语音；没有英文语音返回 null，绝不拿中文语音读英文。 */
+export function pickEnglishVoice<T extends { name: string; lang: string }>(voices: T[]): T | null {
+  const english = voices.filter(v => v.lang.toLowerCase().startsWith('en'))
+  if (english.length === 0) return null
+  const score = (v: T) => {
+    const name = v.name.toLowerCase()
+    let value = 0
+    if (v.lang.toLowerCase() === 'en-us') value += 40
+    if (name.includes('google us english')) value += 50
+    if (name.includes('samantha') || name.includes('aria') || name.includes('jenny') || name.includes('zira')) value += 30
+    if (name.includes('natural') || name.includes('neural') || name.includes('premium') || name.includes('enhanced')) value += 20
+    if (name.includes('compact') || name.includes('eloquence')) value -= 20
+    return value
+  }
+  return [...english].sort((a, b) => score(b) - score(a))[0]
+}
+
+/** 读英文句子：浏览器语音，挑美式语音、放慢一点。 */
 export function speakEnglish(text: string) {
   try {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'en-US'
-    utterance.rate = 0.9
-    const voice = window.speechSynthesis.getVoices().find(v => v.lang.startsWith('en'))
-    if (voice) utterance.voice = voice
-    window.speechSynthesis.speak(utterance)
+    const speak = () => {
+      window.speechSynthesis.cancel()
+      const utterance = new SpeechSynthesisUtterance(text)
+      utterance.lang = 'en-US'
+      utterance.rate = 0.85
+      utterance.pitch = 1
+      const voice = pickEnglishVoice(window.speechSynthesis.getVoices())
+      if (voice) utterance.voice = voice
+      window.speechSynthesis.speak(utterance)
+    }
+    if (window.speechSynthesis.getVoices().length === 0) {
+      window.speechSynthesis.addEventListener('voiceschanged', speak, { once: true })
+      window.setTimeout(speak, 350)
+    } else {
+      speak()
+    }
   } catch { /* 设备不支持语音时静默，不挡复习 */ }
+}
+
+/**
+ * 读单词：优先有道词典的美式真人发音音频（只把单词本身发过去查发音），
+ * 加载失败再退回浏览器语音。浏览器自带语音在很多安卓机上含糊不清。
+ */
+export function speakWord(word: string) {
+  const clean = word.trim()
+  if (!clean) return
+  try {
+    const audio = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(clean)}&type=2`)
+    audio.play().catch(() => speakEnglish(clean))
+    audio.addEventListener('error', () => speakEnglish(clean), { once: true })
+  } catch {
+    speakEnglish(clean)
+  }
 }
 
 export interface WordExampleFields {

@@ -551,3 +551,14 @@ test('单词例句：答题前显示时把目标词挖空，不剧透释义', as
   assert.equal(blankWordInExample('The price ranges from 10 to 20 yuan.', 'range'), 'The price ____ from 10 to 20 yuan.')
   assert.equal(blankWordInExample('No match here.', 'range'), 'No match here.')
 })
+
+test('发音：优先挑清晰的美式英文语音，不拿中文语音读英文', async () => {
+  const { pickEnglishVoice } = await import('../src/app/model.ts')
+  const voices = [
+    { name: '中文普通话', lang: 'zh-CN' },
+    { name: 'Google UK English Female', lang: 'en-GB' },
+    { name: 'Google US English', lang: 'en-US' },
+  ]
+  assert.equal(pickEnglishVoice(voices)?.name, 'Google US English')
+  assert.equal(pickEnglishVoice([{ name: '中文', lang: 'zh-CN' }]), null)
+})

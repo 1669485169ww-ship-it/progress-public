@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Knowledge, KnowledgeKind, WordExampleFields } from './model'
-import { generateWordExample, highlightWord, kindOf, masteryOf, relativeDay, speakEnglish, splitWordExample, SUBJECT_CLASS, SUBJECT_ICON, subjectOf, wordOfCard } from './model'
+import { generateWordExample, highlightWord, kindOf, masteryOf, relativeDay, speakEnglish, speakWord, splitWordExample, SUBJECT_CLASS, SUBJECT_ICON, subjectOf, wordOfCard } from './model'
 import { renderRichText, splitAnswerExplanation, wrapClozeSelection } from './richText'
 import { recentLabs } from './labs'
 
@@ -260,7 +260,7 @@ export default function DetailPage({ item, onBack, onReview, onDelete, onChangeK
         const { sentence, translation } = splitWordExample(exampleText)
         return (
           <div className="v2-word-example">
-            <button type="button" className="v2-btn v2-btn-light v2-btn-sm" onClick={() => speakEnglish(word)} aria-label="读单词发音">
+            <button type="button" className="v2-btn v2-btn-light v2-btn-sm" onClick={() => speakWord(word)} aria-label="读单词发音">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none" /><path d="M14.5 9.5a4 4 0 0 1 0 5" /><path d="M17 7a7.5 7.5 0 0 1 0 10" /></svg>
             </button>
             {(phonetic || partOfSpeech) && (
