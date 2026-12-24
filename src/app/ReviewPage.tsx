@@ -310,10 +310,10 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
       <div className="v2-focus">
         {reviewTopBar}
         <div className="v2-empty v2-review-empty" style={{ paddingTop: 40 }}>
-          <div className="v2-empty-icon">🌤️</div>
-          <h3>{queues.daily.memory.remaining === 0 && queues.daily.understand.remaining === 0 && (queues.daily.memory.done > 0 || queues.daily.understand.done > 0) ? '今天的量做完了' : '今天没有到期的复习'}</h3>
+          <div className="v2-empty-icon">🎉</div>
+          <h3>{queues.daily.memory.remaining === 0 && queues.daily.understand.remaining === 0 && (queues.daily.memory.done > 0 || queues.daily.understand.done > 0) ? '恭喜你完成了今天的任务' : '今天没有到期的复习'}</h3>
           <p>{queues.daily.memory.done > 0 || queues.daily.understand.done > 0
-            ? `今日记忆 ${queues.daily.memory.done}/${queues.daily.memory.limit} · 理解 ${queues.daily.understand.done}/${queues.daily.understand.limit}。刷新不会再补新卡，明天自动换新的一批；想多做一点，去设置里把每日上限调高。`
+            ? `今日记忆 ${queues.daily.memory.done}/${queues.daily.memory.limit} · 理解 ${queues.daily.understand.done}/${queues.daily.understand.limit}。刷新也不会再蹦新单词了，忘了的卡明天优先练。想多做一点，去设置里把每日上限调高。`
             : '复习只挑那些已经写下「问题 + 答案」的卡片。去知识库把几条待整理的内容补上，明天它们就会出现在这里。'}</p>
           <button type="button" className="v2-btn v2-btn-dark" onClick={onOpenLibrary}>
             去知识库
@@ -348,27 +348,15 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
         {reviewTopBar}
         {undoBar}
         <div className="v2-card v2-card-pad v2-card-anim v2-review-done" style={{ textAlign: 'center', padding: '48px 28px' }}>
-          <div style={{ fontSize: 40, marginBottom: 10 }}>✅</div>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 550, letterSpacing: '-0.02em' }}>这一轮走完了</h1>
+          <div style={{ fontSize: 44, marginBottom: 10 }}>🎉</div>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 550, letterSpacing: '-0.02em' }}>恭喜你完成了今天的任务</h1>
           <p style={{ margin: '10px 0 22px', fontSize: 14, color: 'var(--ink-2)' }}>
             顺利 {tally.good} 张 · 有点卡 {tally.hard} 张 · 没想起来 {tally.again} 张
-            {waiting > 0 ? ` · 还有 ${waiting} 张在后面排着` : ''}
+            {waiting > 0 ? ` · 还有 ${waiting} 张排到后面，明天见` : ' · 明天自动换新的一批'}
           </p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button type="button" className="v2-btn v2-btn-light" onClick={onOpenLibrary}>
               去知识库
-            </button>
-            <button
-              type="button"
-              className="v2-btn v2-btn-dark"
-              onClick={() => {
-                cancelUndo()
-                setPos({ memory: 0, understand: 0, exam: 0 })
-                setTally({ again: 0, hard: 0, good: 0 })
-                resetCard()
-              }}
-            >
-              再来一轮
             </button>
           </div>
         </div>
@@ -386,12 +374,12 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
         <div className="v2-card v2-card-pad v2-card-anim" style={{ textAlign: 'center', padding: '40px 24px' }}>
           <div style={{ fontSize: 32, marginBottom: 8 }}>🌱</div>
           <h2 style={{ margin: 0, fontSize: 19, fontWeight: 550 }}>
-            「{LANE_LABEL[lane]}」这条道走完了
+            「{LANE_LABEL[lane]}」完成了
           </h2>
           <p style={{ margin: '8px 0 20px', fontSize: 13.5, color: 'var(--ink-3)' }}>
             {otherLanes.length > 0
               ? `还有 ${otherLanes.map(item => `${Math.max(0, queues[item].length - pos[item])} 张${LANE_LABEL[item]}`).join('、')}`
-              : '今天到这里就够了'}
+              : '恭喜你完成了今天的任务，刷新也不会再蹦新卡'}
           </p>
           {otherLanes.length > 0 ? (
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -449,7 +437,7 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
         <span style={{ width: `${((index + 1) / queue.length) * 100}%` }} />
       </div>
       {lane !== 'exam' && (
-        <p className="v2-review-daily">今日{LANE_LABEL[lane]} {queues.daily[lane].done + pos[lane]}/{queues.daily[lane].limit}{queues.daily[lane].done + pos[lane] > queues.daily[lane].limit ? ' · 忘了的卡会回来重练' : ''}</p>
+        <p className="v2-review-daily">今日{LANE_LABEL[lane]} {queues.daily[lane].done + pos[lane]}/{queues.daily[lane].limit}{queues.daily[lane].done + pos[lane] > queues.daily[lane].limit ? ' · 已超今日量，忘了的卡明天优先练' : ''}</p>
       )}
 
       <div className="v2-card v2-card-pad v2-card-anim v2-review-card" key={`${lane}-${index}`}>

@@ -522,7 +522,9 @@ test('每日配额：记忆/理解分别设上限，今天已评的扣掉，刷�
     nextReviewAt: new Date(2026, 11, 15, 9, 55, 0).toISOString(),
   })
   const againQueues = buildReviewQueues([againCard, ...memoryCards], [], { memory: 20, understand: 20 }, now)
-  assert.deepEqual(againQueues.memory.map(item => item.id), ['again-1'], '只回来重练忘了的那张，不补新卡')
+  assert.deepEqual(againQueues.memory.map(item => item.id), [], '做满今日量后刷新不能再蹦出单词')
+  const underLimit = buildReviewQueues([againCard], [], { memory: 20, understand: 20 }, now)
+  assert.deepEqual(underLimit.memory.map(item => item.id), ['again-1'])
 })
 /* ---------- 单词例句 ---------- */
 

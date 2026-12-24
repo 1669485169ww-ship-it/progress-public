@@ -254,7 +254,9 @@ export function buildReviewQueues(
     const limit = limits[kind]
     const remaining = Math.max(0, limit - doneIds.size)
     const due = all.filter(item => kindOf(item) === kind && !examIds.has(item.id))
-    const againDue = due.filter(item => againIds.has(item.id))
+    // 今日量做满后，忘了的卡也不再蹦回来（明天优先练），刷新直接是完成页；
+    // 没做满时才回来重练。否则评了很多「忘了」时刷新会一茬茬冒单词，永远做不完。
+    const againDue = remaining > 0 ? due.filter(item => againIds.has(item.id)) : []
     const fresh = due.filter(item => !doneIds.has(item.id)).slice(0, remaining)
     return {
       queue: [...againDue, ...fresh],
