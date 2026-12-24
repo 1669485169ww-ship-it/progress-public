@@ -1924,7 +1924,21 @@ function App() {
                   </span>
                 </div>
               ))}
-            </article>
+            
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 0 2px', borderTop: '1px solid rgba(28,28,30,.08)', marginTop: 6 }}>
+                <span><strong>答题前显示例句</strong><br /><small>单词卡正面显示挖空例句，不剧透释义</small></span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showExampleBeforeAnswer}
+                  aria-label="答题前显示例句"
+                  className={`v2-switch${showExampleBeforeAnswer ? ' is-on' : ''}`}
+                  onClick={() => updateShowExampleBeforeAnswer(!showExampleBeforeAnswer)}
+                >
+                  <span />
+                </button>
+              </div>
+</article>
 
             <div style={{ marginBottom: 16 }}>
               <ExamSettings exams={exams} onChange={updateExams} />

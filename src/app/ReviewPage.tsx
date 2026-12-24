@@ -433,7 +433,7 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
       <div className="v2-review-controls">
         {laneTabs}
         <div className="v2-review-meta">
-          <span>{index + 1} / {queue.length} · {subjectOf(current)}{lane !== 'exam' ? ` · 今日${LANE_LABEL[lane]} ${queues.daily[lane].done + pos[lane]}/${queues.daily[lane].limit}` : ''}</span>
+          <span>{index + 1} / {queue.length} · {subjectOf(current)}</span>
           <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm" onClick={() => { cancelUndo(); advance() }}>跳过</button>
         </div>
       </div>
@@ -448,28 +448,21 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
       >
         <span style={{ width: `${((index + 1) / queue.length) * 100}%` }} />
       </div>
+      {lane !== 'exam' && (
+        <p className="v2-review-daily">今日{LANE_LABEL[lane]} {queues.daily[lane].done + pos[lane]}/{queues.daily[lane].limit}{queues.daily[lane].done + pos[lane] > queues.daily[lane].limit ? ' · 忘了的卡会回来重练' : ''}</p>
+      )}
 
       <div className="v2-card v2-card-pad v2-card-anim v2-review-card" key={`${lane}-${index}`}>
-        <h1 className="v2-question">{renderRichText(current.question, { mode: questionMode })}</h1>
+        <div className="v2-question-row">
+          <h1 className="v2-question">{renderRichText(current.question, { mode: questionMode })}</h1>
+          {mode === 'memory' && wordOfCard(current) && (
+            <button type="button" className="v2-speak-btn" onClick={() => speakEnglish(wordOfCard(current))} aria-label="读单词发音" title="发音">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none" /><path d="M14.5 9.5a4 4 0 0 1 0 5" /><path d="M17 7a7.5 7.5 0 0 1 0 10" /></svg>
+            </button>
+          )}
+        </div>
 
         <div className="v2-stagger" key={`${lane}-${stage}-${revealed}`}>
-          {mode === 'memory' && wordOfCard(current) && (
-            <div className="v2-word-front-tools">
-              <button type="button" className="v2-btn v2-btn-light v2-btn-sm" onClick={() => speakEnglish(wordOfCard(current))} aria-label="读单词发音">
-                🔊 发音
-              </button>
-              {!revealed && onToggleShowExampleBeforeAnswer && (
-                <label className="v2-word-toggle">
-                  <input
-                    type="checkbox"
-                    checked={showExampleBeforeAnswer}
-                    onChange={event => onToggleShowExampleBeforeAnswer(event.target.checked)}
-                  />
-                  答题前显示例句
-                </label>
-              )}
-            </div>
-          )}
 
           {mode === 'memory' && !revealed && showExampleBeforeAnswer && wordOfCard(current) && (() => {
             const word = wordOfCard(current)
@@ -480,8 +473,8 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
                 {sentence ? (
                   <>
                     <p className="v2-word-sentence">{blankWordInExample(sentence, word)}</p>
-                    <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm" onClick={() => speakEnglish(sentence.replace(new RegExp(word, 'gi'), word))}>
-                      🔊 读例句
+                    <button type="button" className="v2-speak-btn v2-speak-btn-sm" onClick={() => speakEnglish(sentence.replace(new RegExp(word, 'gi'), word))} aria-label="读例句" title="读例句">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none" /><path d="M14.5 9.5a4 4 0 0 1 0 5" /><path d="M17 7a7.5 7.5 0 0 1 0 10" /></svg>
                     </button>
                   </>
                 ) : (
@@ -533,8 +526,8 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
                             : <span key={i}>{part.text}</span>)}
                         </p>
                         {translation && <p className="v2-word-translation">{translation}</p>}
-                        <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm" onClick={() => speakEnglish(sentence)}>
-                          🔊 读例句
+                        <button type="button" className="v2-speak-btn v2-speak-btn-sm" onClick={() => speakEnglish(sentence)} aria-label="读例句" title="读例句">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none" /><path d="M14.5 9.5a4 4 0 0 1 0 5" /><path d="M17 7a7.5 7.5 0 0 1 0 10" /></svg>
                         </button>
                         {collocations && <p className="v2-word-collocations">搭配：{collocations}</p>}
                         {mnemonic && <p className="v2-word-collocations">记法：{mnemonic}</p>}

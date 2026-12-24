@@ -4323,3 +4323,68 @@ html[data-progress-theme='dark'], html[data-progress-theme='dark'] body { backgr
   user-select: none;
 }
 .v2-word-toggle input { width: 16px; height: 16px; accent-color: #111; }
+
+
+/* 复习卡排版：题目与发音同行、卡片高度随内容、开关样式 */
+.v2-question-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.v2-question-row .v2-question { flex: 1; min-width: 0; }
+.v2-speak-btn {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(28, 28, 30, 0.055);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.v2-speak-btn:active { background: rgba(28, 28, 30, 0.12); }
+.v2-glass-shell .v2-review-card { min-height: 0; }
+.v2-glass-shell .v2-review-primary { margin-top: 18px; }
+.v2-review-daily {
+  margin: -6px 2px 12px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.v2-switch {
+  flex: none;
+  width: 46px;
+  height: 27px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.18);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.v2-switch span {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.25);
+  transition: left 0.18s ease;
+}
+.v2-switch.is-on { background: #111; }
+.v2-switch.is-on span { left: 22px; }
+.v2-word-example .v2-btn svg { vertical-align: -2px; margin-right: 4px; }
+
+/* 手机顶部导航：胶囊与图标同行收得下，不再溢出被压 */
+@media (max-width: 640px) {
+  .v2-topbar { gap: 8px; justify-content: flex-start; }
+  .v2-nav { flex: 1; min-width: 0; width: auto; justify-content: space-between; }
+  .v2-nav-item { padding: 8px 9px; font-size: 13px; }
+  .v2-topbar .v2-glass-icon { flex: none; }
+}
+
+.v2-speak-btn-sm { width: 34px; height: 34px; display: inline-flex; vertical-align: middle; margin-top: 8px; }

@@ -261,7 +261,7 @@ export default function DetailPage({ item, onBack, onReview, onDelete, onChangeK
         return (
           <div className="v2-word-example">
             <button type="button" className="v2-btn v2-btn-light v2-btn-sm" onClick={() => speakEnglish(word)} aria-label="读单词发音">
-              🔊 发音
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none" /><path d="M14.5 9.5a4 4 0 0 1 0 5" /><path d="M17 7a7.5 7.5 0 0 1 0 10" /></svg>
             </button>
             {(phonetic || partOfSpeech) && (
               <p className="v2-word-meta">{[partOfSpeech, phonetic].filter(Boolean).join(' · ')}</p>
@@ -274,8 +274,8 @@ export default function DetailPage({ item, onBack, onReview, onDelete, onChangeK
                     : <span key={i}>{part.text}</span>)}
                 </p>
                 {translation && <p className="v2-word-translation">{translation}</p>}
-                <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm" onClick={() => speakEnglish(sentence)}>
-                  🔊 读例句
+                <button type="button" className="v2-speak-btn v2-speak-btn-sm" onClick={() => speakEnglish(sentence)} aria-label="读例句" title="读例句">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none" /><path d="M14.5 9.5a4 4 0 0 1 0 5" /><path d="M17 7a7.5 7.5 0 0 1 0 10" /></svg>
                 </button>
                 {collocations && <p className="v2-word-collocations">搭配：{collocations}</p>}
                 {mnemonic && <p className="v2-word-collocations">记法：{mnemonic}</p>}
