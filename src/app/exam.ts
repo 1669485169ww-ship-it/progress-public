@@ -165,12 +165,43 @@ export function examRemainingQuota(cards: Knowledge[], exam: Exam, now: Date = n
   return Math.max(0, examQuota(cards, exam, now) - reviewedTodayIds(cards, exam, now).size)
 }
 
+export interface DailyReviewLimits {
+  memory: number
+  understand: number
+}
+
+export interface DailyReviewStat {
+  limit: number
+  /** 今天已经评过的唯一卡数（同一张评多次只算一张） */
+  done: number
+  /** 今天还能新安排的张数 = max(0, limit - done) */
+  remaining: number
+}
+
 export interface ReviewQueues {
   memory: Knowledge[]
   understand: Knowledge[]
   exam: Knowledge[]
   /** 三个队列去重后的唯一卡片数 */
   uniqueTotal: number
+  /** 记忆/理解的今日配额进度，界面与队列共用同一口径 */
+  daily: Record<'memory' | 'understand', DailyReviewStat>
+}
+
+export const DEFAULT_DAILY_LIMITS: DailyReviewLimits = { memory: 20, understand: 20 }
+
+/** 把任意输入清洗成合法每日上限：0–200 的整数，非法值回退默认。 */
+export function normalizeDailyLimits(value: unknown): DailyReviewLimits {
+  const raw = (value && typeof value === 'object') ? value as Record<string, unknown> : {}
+  const clean = (input: unknown, fallback: number) => {
+    const n = typeof input === 'number' ? input : Number(input)
+    if (!Number.isFinite(n)) return fallback
+    return Math.max(0, Math.min(200, Math.floor(n)))
+  }
+  return {
+    memory: clean(raw.memory, DEFAULT_DAILY_LIMITS.memory),
+    understand: clean(raw.understand, DEFAULT_DAILY_LIMITS.understand),
+  }
 }
 
 /** 到期的、有问答的卡（按最早到期排序）。 */
@@ -186,17 +217,62 @@ function dueList(knowledge: Knowledge[], now: Date): Knowledge[] {
  * 构造三个复习队列。同一张卡在考试队列和普通到期队列里都可能出现；
  * 这里让考试队列优先，从普通队列里剔除所有考试卡片 id，保证同一次复习里
  * 一张卡只属于一个队列，不会被评分两次、计数两次。总进度按唯一卡计数。
+ * 记忆/理解是「每日上限」不是「每批上限」：今天已评的唯一卡先扣掉，
+ * 做完刷新不会再补一批新卡；只有今天评了「忘了」且到点的卡回来重练。
  */
-export function buildReviewQueues(knowledge: Knowledge[], exams: Exam[], dailyLimit = 20, now: Date = new Date()): ReviewQueues {
+export function buildReviewQueues(
+  knowledge: Knowledge[],
+  exams: Exam[],
+  dailyLimit: number | DailyReviewLimits = DEFAULT_DAILY_LIMITS,
+  now: Date = new Date(),
+): ReviewQueues {
+  const limits = typeof dailyLimit === 'number'
+    ? normalizeDailyLimits({ memory: dailyLimit, understand: dailyLimit })
+    : normalizeDailyLimits(dailyLimit)
   const all = dueList(knowledge, now)
   const exam = activeExam(exams, now)
   const examQueue = exam ? examSummary(knowledge, exam, now).queue : []
   const examIds = new Set(examQueue.map(item => item.id))
-  const memory = all.filter(item => kindOf(item) === 'memory' && !examIds.has(item.id)).slice(0, dailyLimit)
-  const understand = all.filter(item => kindOf(item) === 'understand' && !examIds.has(item.id)).slice(0, dailyLimit)
+  // 考试队列本身有独立配额；普通队列只剔除已进考试队列的卡，
+  // 超出考试配额的到期卡仍回普通队列，并按普通每日上限计数。
+  const todayKey = localDateKey(now)
+
+  const laneQueue = (kind: 'memory' | 'understand'): { queue: Knowledge[]; stat: DailyReviewStat } => {
+    const doneIds = new Set<string>()
+    const againIds = new Set<string>()
+    for (const item of knowledge) {
+      if (item.deletedAt || kindOf(item) !== kind) continue
+      const todays = (item.reviewHistory ?? []).filter(review => {
+        const at = Date.parse(review.reviewedAt)
+        return Number.isFinite(at) && localDateKey(new Date(at)) === todayKey
+      })
+      if (todays.length === 0) continue
+      doneIds.add(item.id)
+      // 今天最后一次评了「忘了」的卡，到点后回来重练；它今天已经计数，不占新卡配额。
+      if (todays[todays.length - 1].rating === 'again') againIds.add(item.id)
+    }
+    const limit = limits[kind]
+    const remaining = Math.max(0, limit - doneIds.size)
+    const due = all.filter(item => kindOf(item) === kind && !examIds.has(item.id))
+    const againDue = due.filter(item => againIds.has(item.id))
+    const fresh = due.filter(item => !doneIds.has(item.id)).slice(0, remaining)
+    return {
+      queue: [...againDue, ...fresh],
+      stat: { limit, done: doneIds.size, remaining },
+    }
+  }
+
+  const memoryLane = laneQueue('memory')
+  const understandLane = laneQueue('understand')
   const unique = new Set<string>()
-  for (const item of [...examQueue, ...memory, ...understand]) unique.add(item.id)
-  return { memory, understand, exam: examQueue, uniqueTotal: unique.size }
+  for (const item of [...examQueue, ...memoryLane.queue, ...understandLane.queue]) unique.add(item.id)
+  return {
+    memory: memoryLane.queue,
+    understand: understandLane.queue,
+    exam: examQueue,
+    uniqueTotal: unique.size,
+    daily: { memory: memoryLane.stat, understand: understandLane.stat },
+  }
 }
 
 export interface ExamSummary {

@@ -21,8 +21,8 @@ import type { LabRecord, ReviewNote } from './app/model'
 import { applyRating, bulkPatchCards, newId, structureNote } from './app/model'
 import { describeSync, hasLocalChanges, syncNow, checkRemoteRev, DATA_DIRTY_EVENT } from './app/sync'
 import type { SyncState } from './app/sync'
-import { readExams, readTheme, sameJsonValue, saveExams, saveTheme } from './app/localUi'
-import type { Exam } from './app/exam'
+import { readDailyLimits, readExams, readTheme, sameJsonValue, saveDailyLimits, saveExams, saveTheme } from './app/localUi'
+import type { DailyReviewLimits, Exam } from './app/exam'
 import { activeExam, buildReviewQueues, daysUntilExam } from './app/exam'
 import { formatOfFields } from './app/richText'
 import { appendLabRecords } from './app/labs'
@@ -392,6 +392,11 @@ function App() {
   const liveDiary = useMemo(() => diaryEntries.filter(entry => !entry.deletedAt), [diaryEntries])
   // 考试与今日小实验都是本机状态；考试只存本机，不进同步
   const [exams, setExams] = useState<Exam[]>(readExams)
+  const [dailyLimits, setDailyLimits] = useState<DailyReviewLimits>(readDailyLimits)
+  const updateDailyLimits = (next: DailyReviewLimits) => {
+    setDailyLimits(next)
+    saveDailyLimits(next)
+  }
   const [labOpen, setLabOpen] = useState(false)
   const [labSeedId, setLabSeedId] = useState<string | null>(null)
   const [progressTab, setProgressTab] = useState<'journal' | 'knowledge' | 'milestones' | 'review'>('journal')
@@ -618,8 +623,8 @@ function App() {
   // 首页复习入口与导航红点统一口径：三队列去重后的唯一待复习数，
   // 包含「未到期但在考试队列里」的卡，避免与考试卡重复计数。
   const reviewTotal = useMemo(
-    () => buildReviewQueues(liveKnowledge, exams, 20).uniqueTotal,
-    [liveKnowledge, exams]
+    () => buildReviewQueues(liveKnowledge, exams, dailyLimits).uniqueTotal,
+    [liveKnowledge, exams, dailyLimits]
   )
   const currentExam = activeExam(exams)
   const examDaysLeft = currentExam ? daysUntilExam(currentExam) : null
@@ -1828,7 +1833,7 @@ function App() {
         {page === 'review' && (
           <ReviewPage
             knowledge={liveKnowledge}
-            dailyLimit={20}
+            dailyLimits={dailyLimits}
             onRate={rateKnowledge}
             onUndoRate={undoRateKnowledge}
             onOpenLibrary={() => setPage('library')}
@@ -1874,6 +1879,24 @@ function App() {
                   </button>
                 ))}
               </div>
+            </article>
+
+            <article className="ai-settings-card" style={{ marginBottom: 16 }}>
+              <h2>每日复习量</h2>
+              <p>记忆和理解分别设每天最多新安排多少张。今天已经评过的会扣掉，做完刷新不会再补一批；评了「忘了」的卡到点还会回来重练，不占新卡的量。设置只存在这台设备。</p>
+              {([
+                { key: 'memory', label: '每天记忆', hint: '单词、端口、命令这类' },
+                { key: 'understand', label: '每天理解', hint: '原理、机制这类要讲出来的' },
+              ] as { key: keyof DailyReviewLimits; label: string; hint: string }[]).map(row => (
+                <div key={row.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0' }}>
+                  <span><strong>{row.label}</strong><br /><small>{row.hint}</small></span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                    <button type="button" className="secondary-button" aria-label={`${row.label}减少 5`} onClick={() => updateDailyLimits({ ...dailyLimits, [row.key]: Math.max(0, dailyLimits[row.key] - 5) })}>−5</button>
+                    <strong style={{ minWidth: 44, textAlign: 'center' }}>{dailyLimits[row.key]} 张</strong>
+                    <button type="button" className="secondary-button" aria-label={`${row.label}增加 5`} onClick={() => updateDailyLimits({ ...dailyLimits, [row.key]: Math.min(200, dailyLimits[row.key] + 5) })}>+5</button>
+                  </span>
+                </div>
+              ))}
             </article>
 
             <div style={{ marginBottom: 16 }}>

@@ -487,3 +487,40 @@ test('标题队列串行、防重复、失败不重试、旧结果不覆盖', as
   await new Promise(r => setTimeout(r, 10))
   assert.equal(entries[0].title, '', '旧结果不覆盖新正文')
 })
+
+/* ---------- 每日配额：做完刷新不补新卡 ---------- */
+
+test('每日配额：记忆/理解分别设上限，今天已评的扣掉，刷新不补位', () => {
+  const reviewedToday = (rating: 'again' | 'hard' | 'good' = 'good') => ({
+    reviewHistory: [{ reviewedAt: new Date(2026, 11, 15, 9, 0, 0).toISOString(), rating, intervalDays: 2 }],
+    nextReviewAt: new Date(2026, 11, 17, 9, 0, 0).toISOString(),
+  })
+  // 记忆：今天已评 20 张，另有 25 张到期未评；上限 20 时刷新应一张新卡都不补
+  const memoryCards = [
+    ...Array.from({ length: 20 }, (_, i) => card(`done-m${i}`, reviewedToday())),
+    ...Array.from({ length: 25 }, (_, i) => card(`due-m${i}`, { nextReviewAt: '' })),
+  ]
+  const full = buildReviewQueues(memoryCards, [], { memory: 20, understand: 20 }, now)
+  assert.equal(full.memory.length, 0, '做完 20 张后刷新不能再蹦出 20 张')
+  assert.deepEqual(full.daily.memory, { limit: 20, done: 20, remaining: 0 })
+
+  // 分别设上限：记忆今天已评 3/上限 5 还剩 2，理解已评 2/上限 2 还剩 0
+  const mixed = [
+    ...Array.from({ length: 3 }, (_, i) => card(`done-m${i}`, reviewedToday())),
+    ...Array.from({ length: 10 }, (_, i) => card(`due-m${i}`, { nextReviewAt: '' })),
+    ...Array.from({ length: 2 }, (_, i) => card(`done-u${i}`, { kind: 'understand', ...reviewedToday() })),
+    ...Array.from({ length: 10 }, (_, i) => card(`due-u${i}`, { kind: 'understand', nextReviewAt: '' })),
+  ]
+  const queues = buildReviewQueues(mixed, [], { memory: 5, understand: 2 }, now)
+  assert.equal(queues.memory.length, 2)
+  assert.equal(queues.understand.length, 0)
+  assert.deepEqual(queues.daily.understand, { limit: 2, done: 2, remaining: 0 })
+
+  // 今天评了「忘了」且已到 5 分钟后的卡可以回来重练，不占新卡配额
+  const againCard = card('again-1', {
+    reviewHistory: [{ reviewedAt: new Date(2026, 11, 15, 9, 50, 0).toISOString(), rating: 'again', intervalDays: 0 }],
+    nextReviewAt: new Date(2026, 11, 15, 9, 55, 0).toISOString(),
+  })
+  const againQueues = buildReviewQueues([againCard, ...memoryCards], [], { memory: 20, understand: 20 }, now)
+  assert.deepEqual(againQueues.memory.map(item => item.id), ['again-1'], '只回来重练忘了的那张，不补新卡')
+})

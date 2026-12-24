@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FeynmanCheck, Knowledge, KnowledgeKind, Rating, ReviewNote } from './model'
 import { checkExplanation, checkFollowUp, kindOf, relativeDay, subjectOf } from './model'
-import type { Exam } from './exam'
+import type { DailyReviewLimits, Exam } from './exam'
 import { activeExam, buildReviewQueues, examSummary } from './exam'
 import { renderRichText, splitAnswerExplanation } from './richText'
 
 interface ReviewPageProps {
   knowledge: Knowledge[]
-  dailyLimit?: number
+  dailyLimits?: DailyReviewLimits
   onRate: (item: Knowledge, rating: Rating, note?: ReviewNote) => string | null
   onUndoRate: (token: string) => 'ok' | 'busy' | 'unavailable'
   onOpenLibrary: () => void
@@ -36,8 +36,8 @@ const RATING_COPY: Record<KnowledgeKind, { id: Rating; label: string; hint: stri
 }
 
 
-export default function ReviewPage({ knowledge, dailyLimit = 20, onRate, onUndoRate, onOpenLibrary, exams = [], onStartLab }: ReviewPageProps) {
-  const [queues] = useState(() => buildReviewQueues(knowledge, exams, dailyLimit))
+export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate, onOpenLibrary, exams = [], onStartLab }: ReviewPageProps) {
+  const [queues] = useState(() => buildReviewQueues(knowledge, exams, dailyLimits))
   const exam = activeExam(exams)
   const examInfo = exam ? examSummary(knowledge, exam) : null
 
@@ -285,8 +285,10 @@ export default function ReviewPage({ knowledge, dailyLimit = 20, onRate, onUndoR
         {reviewTopBar}
         <div className="v2-empty v2-review-empty" style={{ paddingTop: 40 }}>
           <div className="v2-empty-icon">🌤️</div>
-          <h3>今天没有到期的复习</h3>
-          <p>复习只挑那些已经写下「问题 + 答案」的卡片。去知识库把几条待整理的内容补上，明天它们就会出现在这里。</p>
+          <h3>{queues.daily.memory.remaining === 0 && queues.daily.understand.remaining === 0 && (queues.daily.memory.done > 0 || queues.daily.understand.done > 0) ? '今天的量做完了' : '今天没有到期的复习'}</h3>
+          <p>{queues.daily.memory.done > 0 || queues.daily.understand.done > 0
+            ? `今日记忆 ${queues.daily.memory.done}/${queues.daily.memory.limit} · 理解 ${queues.daily.understand.done}/${queues.daily.understand.limit}。刷新不会再补新卡，明天自动换新的一批；想多做一点，去设置里把每日上限调高。`
+            : '复习只挑那些已经写下「问题 + 答案」的卡片。去知识库把几条待整理的内容补上，明天它们就会出现在这里。'}</p>
           <button type="button" className="v2-btn v2-btn-dark" onClick={onOpenLibrary}>
             去知识库
           </button>
@@ -405,7 +407,7 @@ export default function ReviewPage({ knowledge, dailyLimit = 20, onRate, onUndoR
       <div className="v2-review-controls">
         {laneTabs}
         <div className="v2-review-meta">
-          <span>{index + 1} / {queue.length} · {subjectOf(current)}</span>
+          <span>{index + 1} / {queue.length} · {subjectOf(current)}{lane !== 'exam' ? ` · 今日${LANE_LABEL[lane]} ${queues.daily[lane].done + pos[lane]}/${queues.daily[lane].limit}` : ''}</span>
           <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm" onClick={() => { cancelUndo(); advance() }}>跳过</button>
         </div>
       </div>

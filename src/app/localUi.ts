@@ -8,7 +8,8 @@ export type ProgressTheme = 'apple' | 'paper' | 'dark'
 export type DraftKind = 'knowledge' | 'heart'
 
 import type { Exam } from './exam.ts'
-import { parseExamDate } from './exam.ts'
+import { normalizeDailyLimits, parseExamDate } from './exam.ts'
+import type { DailyReviewLimits } from './exam.ts'
 import type { GeneratedLab, LabEvaluation } from './labs.ts'
 
 const THEME_KEY = 'progress-ui-theme-v1'
@@ -183,4 +184,23 @@ export function sameJsonValue(a: unknown, b: unknown): boolean {
     return value
   }
   return JSON.stringify(stable(a)) === JSON.stringify(stable(b))
+}
+
+
+/* ---------------- 只存本机：每日复习上限 ---------------- */
+
+const DAILY_LIMITS_KEY = 'progress-daily-review-limits-v1'
+
+export function readDailyLimits(): DailyReviewLimits {
+  const raw = readLocal(DAILY_LIMITS_KEY)
+  if (!raw) return normalizeDailyLimits(null)
+  try {
+    return normalizeDailyLimits(JSON.parse(raw))
+  } catch {
+    return normalizeDailyLimits(null)
+  }
+}
+
+export function saveDailyLimits(limits: DailyReviewLimits) {
+  writeLocal(DAILY_LIMITS_KEY, JSON.stringify(normalizeDailyLimits(limits)))
 }
