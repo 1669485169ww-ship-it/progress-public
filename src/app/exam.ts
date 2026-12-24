@@ -188,7 +188,7 @@ export interface ReviewQueues {
   daily: Record<'memory' | 'understand', DailyReviewStat>
 }
 
-export const DEFAULT_DAILY_LIMITS: DailyReviewLimits = { memory: 20, understand: 20 }
+export const DEFAULT_DAILY_LIMITS: DailyReviewLimits = { memory: 30, understand: 5 }
 
 /** 把任意输入清洗成合法每日上限：0–200 的整数，非法值回退默认。 */
 export function normalizeDailyLimits(value: unknown): DailyReviewLimits {
