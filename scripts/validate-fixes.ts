@@ -524,3 +524,24 @@ test('每日配额：记忆/理解分别设上限，今天已评的扣掉，刷�
   const againQueues = buildReviewQueues([againCard, ...memoryCards], [], { memory: 20, understand: 20 }, now)
   assert.deepEqual(againQueues.memory.map(item => item.id), ['again-1'], '只回来重练忘了的那张，不补新卡')
 })
+/* ---------- 单词例句 ---------- */
+
+test('单词例句：认出单词卡、拆英文例句与中文翻译、高亮词形', async () => {
+  const { wordOfCard, splitWordExample, highlightWord } = await import('../src/app/model.ts')
+  const range = card('w1', { title: 'range', type: '英语单词', category: '英语', question: 'range 是什么意思？', answer: '范围；射程' })
+  assert.equal(wordOfCard(range), 'range')
+  assert.equal(wordOfCard(card('k1', { question: 'SQL 注入的原理是什么？' })), '')
+  assert.deepEqual(
+    splitWordExample('The price ranges from 10 to 20 yuan.\n价格在 10 到 20 元之间。'),
+    { sentence: 'The price ranges from 10 to 20 yuan.', translation: '价格在 10 到 20 元之间。' },
+  )
+  assert.deepEqual(splitWordExample('Only English here.'), { sentence: 'Only English here.', translation: '' })
+  assert.deepEqual(
+    highlightWord('The price ranges widely.', 'range'),
+    [
+      { text: 'The price ', hit: false },
+      { text: 'ranges', hit: true },
+      { text: ' widely.', hit: false },
+    ],
+  )
+})

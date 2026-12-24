@@ -1592,6 +1592,24 @@ function App() {
     return 'ok'
   }
 
+  const saveWordExample = (item: Knowledge, fields: { phonetic: string; partOfSpeech: string; example: string; collocations: string; mnemonic: string }) => {
+    const updatedAt = new Date().toISOString()
+    const merge = (entry: Knowledge): Knowledge => ({
+      ...entry,
+      details: {
+        ...(entry.details ?? {}),
+        example: fields.example,
+        ...(fields.phonetic ? { phonetic: fields.phonetic } : {}),
+        ...(fields.partOfSpeech ? { partOfSpeech: fields.partOfSpeech } : {}),
+        ...(fields.collocations ? { collocations: fields.collocations } : {}),
+        ...(fields.mnemonic ? { mnemonic: fields.mnemonic } : {}),
+      },
+      updatedAt,
+    })
+    setKnowledge(prev => prev.map(entry => (entry.id === item.id ? merge(entry) : entry)))
+    setSelected(prev => (prev && prev.id === item.id ? merge(prev) : prev))
+  }
+
   const changeKnowledgeKind = (id: string, kind: 'memory' | 'understand') => {
     const updatedAt = new Date().toISOString()
     setKnowledge(prev => prev.map(entry => (entry.id === id ? { ...entry, kind, updatedAt } : entry)))
@@ -1813,6 +1831,7 @@ function App() {
             onDelete={() => deleteKnowledgeItem(selected.id)}
             onChangeKind={kind => changeKnowledgeKind(selected.id, kind)}
             onSave={patch => updateCard(selected.id, patch)}
+            onSaveWordExample={saveWordExample}
             onStartLab={() => openLab(selected.id)}
           >
             <StudyPanel
@@ -1837,6 +1856,7 @@ function App() {
             onRate={rateKnowledge}
             onUndoRate={undoRateKnowledge}
             onOpenLibrary={() => setPage('library')}
+            onSaveWordExample={saveWordExample}
             exams={exams}
             onStartLab={() => openLab(null)}
           />

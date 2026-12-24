@@ -385,6 +385,86 @@ export async function structureNote(text: string): Promise<StructuredCard> {
   }
 }
 
+
+/* ---------------- 单词例句 ---------------- */
+
+const WORD_PATTERN = /^[A-Za-z][A-Za-z'’.-]*(?:\s+[A-Za-z][A-Za-z'’.-]*){0,3}$/
+
+/** 这张卡如果是英语单词卡，返回单词本身；不是返回空串。 */
+export function wordOfCard(item: Knowledge): string {
+  const fromQuestion = /^([A-Za-z][A-Za-z'’.-]*(?:\s+[A-Za-z][A-Za-z'’.-]*){0,3})\s*(?:是什么意思|的中文意思|怎么读|什么意思)?[？?]?$/
+    .exec(item.question.trim())
+  const candidates = [fromQuestion?.[1]?.trim() ?? '', item.title.trim()]
+  for (const candidate of candidates) {
+    if (!candidate || !WORD_PATTERN.test(candidate)) continue
+    const looksWord = item.type === '英语单词' || subjectOf(item) === '英语' || /是什么意思|中文意思/.test(item.question)
+    if (looksWord) return candidate
+  }
+  return ''
+}
+
+/** 例句存成「英文一句\n中文翻译」，显示时拆开。 */
+export function splitWordExample(example: string): { sentence: string; translation: string } {
+  const lines = example.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+  if (lines.length === 0) return { sentence: '', translation: '' }
+  const translationIndex = lines.findIndex(line => /[一-鿿]/.test(line))
+  if (translationIndex <= 0) {
+    return { sentence: lines.join(' '), translation: translationIndex === 0 ? lines.join(' ') : '' }
+  }
+  return {
+    sentence: lines.slice(0, translationIndex).join(' '),
+    translation: lines.slice(translationIndex).join(' '),
+  }
+}
+
+/** 把例句里单词的词形（ranges / ranged / ranging）切出来高亮。 */
+export function highlightWord(sentence: string, word: string): { text: string; hit: boolean }[] {
+  const base = word.trim().split(/\s+/)[0]?.replace(/[^A-Za-z'-]/g, '') ?? ''
+  if (!base) return [{ text: sentence, hit: false }]
+  const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(`\\b${escaped}(?:e?s|e?d|ing|ly)?\\b`, 'gi')
+  const parts: { text: string; hit: boolean }[] = []
+  let last = 0
+  for (const match of sentence.matchAll(pattern)) {
+    const index = match.index ?? 0
+    if (index > last) parts.push({ text: sentence.slice(last, index), hit: false })
+    parts.push({ text: match[0], hit: true })
+    last = index + match[0].length
+  }
+  if (last < sentence.length) parts.push({ text: sentence.slice(last), hit: false })
+  return parts.length > 0 ? parts : [{ text: sentence, hit: false }]
+}
+
+export interface WordExampleFields {
+  phonetic: string
+  partOfSpeech: string
+  example: string
+  collocations: string
+  /** 记法：词根词缀或联想，一句话 */
+  mnemonic: string
+}
+
+/** 给一个单词配例句：一次 AI 调用，生成后存回卡片 details，以后直接显示不再花钱。 */
+export async function generateWordExample(word: string, meaning: string): Promise<WordExampleFields> {
+  const prompt = [
+    `给英语单词「${word}」配一个例句，只输出 JSON，不要解释、不要代码块标记。`,
+    meaning ? `卡片上记的释义是：${meaning}。例句要贴这个意思，不要换成别的义项。` : '',
+    'JSON 结构：{"phonetic":"音标，如 /reɪndʒ/","partOfSpeech":"词性，如 n. / v.","example":"一句简单自然的英文例句，12 个词以内，包含这个单词的常用词形","translation":"例句的中文翻译","collocations":"2-3 个常见搭配，逗号隔开","mnemonic":"记法一句话：优先词根词缀拆解，如 ex-（出）+ haust（抽）→ 被抽干了；拆不了就给一个好记的联想"}',
+    '例句用简单词汇，适合中国大学生看懂；释义里提到专业场景（如 hashcat、端口、报错）时例句就贴那个场景，否则用日常场景。不要用生僻词，不要写长难句。',
+  ].filter(Boolean).join('\n')
+  const data = await requestJSON(prompt, 'word-example')
+  const sentence = str(data.example)
+  const translation = str(data.translation)
+  if (!sentence) throw new Error('AI 没给出例句，再试一次就好。')
+  return {
+    phonetic: str(data.phonetic),
+    partOfSpeech: str(data.partOfSpeech),
+    example: translation ? `${sentence}\n${translation}` : sentence,
+    collocations: str(data.collocations),
+    mnemonic: str(data.mnemonic),
+  }
+}
+
 /* ---------------- 复习调度 ---------------- */
 
 function addMinutes(date: Date, minutes: number) {

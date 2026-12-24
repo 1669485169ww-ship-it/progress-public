@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FeynmanCheck, Knowledge, KnowledgeKind, Rating, ReviewNote } from './model'
-import { checkExplanation, checkFollowUp, kindOf, relativeDay, subjectOf } from './model'
+import type { FeynmanCheck, Knowledge, KnowledgeKind, Rating, ReviewNote, WordExampleFields } from './model'
+import { checkExplanation, checkFollowUp, generateWordExample, highlightWord, kindOf, relativeDay, splitWordExample, subjectOf, wordOfCard } from './model'
 import type { DailyReviewLimits, Exam } from './exam'
 import { activeExam, buildReviewQueues, examSummary } from './exam'
 import { renderRichText, splitAnswerExplanation } from './richText'
@@ -11,6 +11,8 @@ interface ReviewPageProps {
   onRate: (item: Knowledge, rating: Rating, note?: ReviewNote) => string | null
   onUndoRate: (token: string) => 'ok' | 'busy' | 'unavailable'
   onOpenLibrary: () => void
+  /** AI 配好的例句存回卡片 details，下次直接显示 */
+  onSaveWordExample?: (item: Knowledge, fields: WordExampleFields) => void
   /** 考试只存本机；有进行中的考试时多一个「考试」标签 */
   exams?: Exam[]
   /** 今日小实验入口；即使复习队列空也要能找到 */
@@ -36,7 +38,7 @@ const RATING_COPY: Record<KnowledgeKind, { id: Rating; label: string; hint: stri
 }
 
 
-export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate, onOpenLibrary, exams = [], onStartLab }: ReviewPageProps) {
+export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate, onOpenLibrary, onSaveWordExample, exams = [], onStartLab }: ReviewPageProps) {
   const [queues] = useState(() => buildReviewQueues(knowledge, exams, dailyLimits))
   const exam = activeExam(exams)
   const examInfo = exam ? examSummary(knowledge, exam) : null
@@ -74,6 +76,9 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
     exchange: ReviewNote | null
   } | null>(null)
   const [undoMessage, setUndoMessage] = useState('')
+  const [wordExamples, setWordExamples] = useState<Record<string, WordExampleFields>>({})
+  const [exampleLoading, setExampleLoading] = useState(false)
+  const [exampleError, setExampleError] = useState('')
 
   useEffect(() => {
     if (!undo) return
@@ -104,6 +109,7 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
   const allDone = LANE_ORDER.every(item => pos[item] >= queues[item].length)
 
   const resetCard = () => {
+    setExampleError('')
     setRevealed(false)
     setStage('recall')
     setExplanation('')
@@ -253,6 +259,23 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
       )}
     </section>
   ) : null
+
+  const makeWordExample = async () => {
+    if (!current || exampleLoading) return
+    const word = wordOfCard(current)
+    if (!word) return
+    setExampleLoading(true)
+    setExampleError('')
+    try {
+      const fields = await generateWordExample(word, parts.answer)
+      setWordExamples(prev => ({ ...prev, [current.id]: fields }))
+      onSaveWordExample?.(current, fields)
+    } catch (err) {
+      setExampleError(err instanceof Error ? err.message : 'AI 暂时不可用，请稍后再试。')
+    } finally {
+      setExampleLoading(false)
+    }
+  }
 
   const askAI = async () => {
     if (!current) return
@@ -439,6 +462,45 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
           {mode === 'memory' && revealed && (
             <>
               <p className="v2-answer-lead">{renderRichText(parts.answer, { mode: 'reveal' })}</p>
+
+              {(() => {
+                const word = wordOfCard(current)
+                if (!word) return null
+                const saved = wordExamples[current.id]
+                const exampleText = saved?.example || current.details?.example || ''
+                const phonetic = saved?.phonetic || current.details?.phonetic || ''
+                const partOfSpeech = saved?.partOfSpeech || current.details?.partOfSpeech || ''
+                const collocations = saved?.collocations || current.details?.collocations || ''
+                const mnemonic = saved?.mnemonic || current.details?.mnemonic || ''
+                const { sentence, translation } = splitWordExample(exampleText)
+                return (
+                  <div className="v2-word-example">
+                    {(phonetic || partOfSpeech) && (
+                      <p className="v2-word-meta">{[partOfSpeech, phonetic].filter(Boolean).join(' · ')}</p>
+                    )}
+                    {sentence ? (
+                      <>
+                        <p className="v2-word-sentence">
+                          {highlightWord(sentence, word).map((part, i) => part.hit
+                            ? <mark key={i}>{part.text}</mark>
+                            : <span key={i}>{part.text}</span>)}
+                        </p>
+                        {translation && <p className="v2-word-translation">{translation}</p>}
+                        {collocations && <p className="v2-word-collocations">搭配：{collocations}</p>}
+                        {mnemonic && <p className="v2-word-collocations">记法：{mnemonic}</p>}
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className="v2-btn v2-btn-light v2-btn-sm" onClick={makeWordExample} disabled={exampleLoading}>
+                          {exampleLoading ? '正在配例句…' : 'AI 配个例句'}
+                        </button>
+                        <span className="v2-word-example-hint">生成一次存进卡片，以后翻答案直接看</span>
+                        {exampleError && <p className="v2-error">{exampleError}</p>}
+                      </>
+                    )}
+                  </div>
+                )
+              })()}
 
               {(parts.explanation || current.details?.points) && (
                 <details className="v2-details v2-answer-more">

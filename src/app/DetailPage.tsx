@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Knowledge, KnowledgeKind } from './model'
-import { kindOf, masteryOf, relativeDay, SUBJECT_CLASS, SUBJECT_ICON, subjectOf } from './model'
+import type { Knowledge, KnowledgeKind, WordExampleFields } from './model'
+import { generateWordExample, highlightWord, kindOf, masteryOf, relativeDay, splitWordExample, SUBJECT_CLASS, SUBJECT_ICON, subjectOf, wordOfCard } from './model'
 import { renderRichText, splitAnswerExplanation, wrapClozeSelection } from './richText'
 import { recentLabs } from './labs'
 
@@ -20,6 +20,7 @@ interface DetailPageProps {
   onDelete: () => void
   onChangeKind: (kind: KnowledgeKind) => void
   onSave: (patch: CardPatch) => void
+  onSaveWordExample?: (item: Knowledge, fields: WordExampleFields) => void
   /** 信息安全卡片：打开「今日小实验」 */
   onStartLab?: () => void
   /** 卡片下方的附加区域（AI 学习助手） */
@@ -43,17 +44,38 @@ function toDraft(item: Knowledge): CardPatch {
   }
 }
 
-export default function DetailPage({ item, onBack, onReview, onDelete, onChangeKind, onSave, onStartLab, children }: DetailPageProps) {
+export default function DetailPage({ item, onBack, onReview, onDelete, onChangeKind, onSave, onSaveWordExample, onStartLab, children }: DetailPageProps) {
   const [showAnswer, setShowAnswer] = useState(false)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<CardPatch>(() => toDraft(item))
+  const [wordExample, setWordExample] = useState<WordExampleFields | null>(null)
+  const [exampleLoading, setExampleLoading] = useState(false)
+  const [exampleError, setExampleError] = useState('')
   const questionRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     setDraft(toDraft(item))
     setEditing(false)
     setShowAnswer(false)
+    setWordExample(null)
+    setExampleError('')
   }, [item.id])
+
+  const word = wordOfCard(item)
+  const makeWordExample = async () => {
+    if (!word || exampleLoading) return
+    setExampleLoading(true)
+    setExampleError('')
+    try {
+      const fields = await generateWordExample(word, parts.answer)
+      setWordExample(fields)
+      onSaveWordExample?.(item, fields)
+    } catch (err) {
+      setExampleError(err instanceof Error ? err.message : 'AI 暂时不可用，请稍后再试。')
+    } finally {
+      setExampleLoading(false)
+    }
+  }
 
   const subject = subjectOf(item)
   const kind = kindOf(item)
@@ -229,7 +251,43 @@ export default function DetailPage({ item, onBack, onReview, onDelete, onChangeK
               </section>
             )}
 
-            {hasRawNote && (
+            {word && !editing && (() => {
+        const exampleText = wordExample?.example || item.details?.example || ''
+        const phonetic = wordExample?.phonetic || item.details?.phonetic || ''
+        const partOfSpeech = wordExample?.partOfSpeech || item.details?.partOfSpeech || ''
+        const collocations = wordExample?.collocations || item.details?.collocations || ''
+        const mnemonic = wordExample?.mnemonic || item.details?.mnemonic || ''
+        const { sentence, translation } = splitWordExample(exampleText)
+        return (
+          <div className="v2-word-example">
+            {(phonetic || partOfSpeech) && (
+              <p className="v2-word-meta">{[partOfSpeech, phonetic].filter(Boolean).join(' · ')}</p>
+            )}
+            {sentence ? (
+              <>
+                <p className="v2-word-sentence">
+                  {highlightWord(sentence, word).map((part, i) => part.hit
+                    ? <mark key={i}>{part.text}</mark>
+                    : <span key={i}>{part.text}</span>)}
+                </p>
+                {translation && <p className="v2-word-translation">{translation}</p>}
+                {collocations && <p className="v2-word-collocations">搭配：{collocations}</p>}
+                {mnemonic && <p className="v2-word-collocations">记法：{mnemonic}</p>}
+              </>
+            ) : (
+              <>
+                <button type="button" className="v2-btn v2-btn-light v2-btn-sm" onClick={makeWordExample} disabled={exampleLoading}>
+                  {exampleLoading ? '正在配例句…' : 'AI 配个例句'}
+                </button>
+                <span className="v2-word-example-hint">生成一次存进卡片，复习翻答案时也能看</span>
+                {exampleError && <p className="v2-error">{exampleError}</p>}
+              </>
+            )}
+          </div>
+        )
+      })()}
+
+      {hasRawNote && (
               <details className="v2-details v2-detail-section">
                 <summary>原始笔记</summary>
                 <p className="v2-prose" style={{ marginTop: 8 }}>{renderRichText(rawNote, { mode: 'blank' })}</p>
