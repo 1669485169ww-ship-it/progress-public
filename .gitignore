@@ -1,0 +1,47 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+coverage/
+
+# 环境变量与密钥（示例文件可提交）
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+
+# 真实数据、数据库、备份、AI 用量账本
+server/data/
+server/data/**
+**/data/*.json
+ai-usage.json
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.bak
+*.backup
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+backups/
+**/backups/
+*.dump
+
+# 日志
+*.log
+logs/
+npm-debug.log*
+
+# 编辑器/系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 本机备份目录（与 progress 同级，避免根目录 git 误纳入）
+../progress-backup-*/
+../progress-before-edgefix-*/

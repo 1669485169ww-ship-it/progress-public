@@ -1,0 +1,19 @@
+{
+  "name": "进步本",
+  "short_name": "进步本",
+  "description": "学完就记一条，到期被问一次。用费曼的方式检验自己真的学会了没有。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f4f0",
+  "theme_color": "#f7f4f0",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

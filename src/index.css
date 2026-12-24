@@ -1,0 +1,31 @@
+/* 全局基础样式：只做页面级重置，产品设计令牌集中在 App.css */
+:root {
+  font-family: 'DM Sans', 'Noto Sans SC', sans-serif;
+  color: #2e2b35;
+  background: #f7f6f0;
+  color-scheme: light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: #f7f6f0;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #f7f6f0;
+}
+
+#root {
+  min-height: 100vh;
+}
