@@ -306,3 +306,14 @@ export function examSummary(cards: Knowledge[], exam: Exam, now: Date = new Date
     queue: buildExamQueue(pending, exam, now, quota),
   }
 }
+
+/**
+ * 评了「忘了」的卡排到本轮队尾再练一次：同一张卡一轮最多回队两次，
+ * 第三次还忘了就不再回队、明天优先练，避免无限循环永远做不完。
+ */
+export function appendAgainToQueue(queue: Knowledge[], card: Knowledge, counts: Map<string, number>): Knowledge[] {
+  const used = counts.get(card.id) ?? 0
+  if (used >= 2) return queue
+  counts.set(card.id, used + 1)
+  return [...queue, card]
+}

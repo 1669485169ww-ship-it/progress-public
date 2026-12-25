@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FeynmanCheck, Knowledge, KnowledgeKind, Rating, ReviewNote, WordExampleFields } from './model'
 import { checkExplanation, checkFollowUp, blankWordInExample, generateWordExample, highlightWord, kindOf, relativeDay, speakEnglish, speakWord, splitWordExample, subjectOf, wordOfCard } from './model'
 import type { DailyReviewLimits, Exam } from './exam'
-import { activeExam, buildReviewQueues, examSummary } from './exam'
+import { activeExam, appendAgainToQueue, buildReviewQueues, examSummary } from './exam'
 import { renderRichText, splitAnswerExplanation } from './richText'
 
 interface ReviewPageProps {
@@ -42,7 +42,8 @@ const RATING_COPY: Record<KnowledgeKind, { id: Rating; label: string; hint: stri
 
 
 export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate, onOpenLibrary, onSaveWordExample, showExampleBeforeAnswer = false, onToggleShowExampleBeforeAnswer, exams = [], onStartLab }: ReviewPageProps) {
-  const [queues] = useState(() => buildReviewQueues(knowledge, exams, dailyLimits))
+  const [queues, setQueues] = useState(() => buildReviewQueues(knowledge, exams, dailyLimits))
+  const againCountsRef = useRef(new Map<string, number>())
   const exam = activeExam(exams)
   const examInfo = exam ? examSummary(knowledge, exam) : null
 
@@ -205,6 +206,9 @@ export default function ReviewPage({ knowledge, dailyLimits, onRate, onUndoRate,
       exchange,
     }
     const token = onRate(current, rating, note)
+    if (rating === 'again') {
+      setQueues(prev => ({ ...prev, [lane]: appendAgainToQueue(prev[lane], current, againCountsRef.current) }))
+    }
     setTally(prev => ({ ...prev, [rating]: prev[rating] + 1 }))
     advance()
     // 连续评分时只保留最近一次，避免旧撤销跳过中间的队列动作。

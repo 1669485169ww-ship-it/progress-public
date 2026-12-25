@@ -564,3 +564,15 @@ test('发音：优先挑清晰的美式英文语音，不拿中文语音读英�
   assert.equal(pickEnglishVoice(voices)?.name, 'Google US English')
   assert.equal(pickEnglishVoice([{ name: '中文', lang: 'zh-CN' }]), null)
 })
+
+test('忘了的卡排到本轮队尾再练一次，最多回队两次不无限循环', async () => {
+  const { appendAgainToQueue } = await import('../src/app/exam.ts')
+  const a = card('a'); const b = card('b')
+  const counts = new Map<string, number>()
+  let queue = appendAgainToQueue([a, b], a, counts)
+  assert.deepEqual(queue.map(item => item.id), ['a', 'b', 'a'])
+  queue = appendAgainToQueue(queue, a, counts)
+  assert.deepEqual(queue.map(item => item.id), ['a', 'b', 'a', 'a'])
+  queue = appendAgainToQueue(queue, a, counts)
+  assert.equal(queue.length, 4, '第三次忘了不再回队，明天优先练')
+})
